@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShellCrash user.yaml 提取工具（离线独立版）</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --secondary: #eef2f6;
+      --border: #d8dee4;
+      --border-soft: #e6ebf0;
+      --fg: #1f2328;
+      --muted: #59636e;
+      --placeholder: #8c959f;
+      --code-fg: #1f2328;
+      --primary: #0969da;
+      --primary-hover: #0757b8;
+      --primary-fg: #ffffff;
+      --success: #1a7f37;
+      --warning: #9a6700;
+      --error: #cf222e;
+      --link: #0969da;
+      --shadow: 0 1px 2px rgba(31, 35, 40, 0.05);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0d1117;
+        --card: #161b22;
+        --secondary: #21262d;
+        --border: #30363d;
+        --border-soft: #262c36;
+        --fg: #e6edf3;
+        --muted: #8b949e;
+        --placeholder: #6e7681;
+        --code-fg: #e6edf3;
+        --primary: #2f81f7;
+        --primary-hover: #58a6ff;
+        --primary-fg: #ffffff;
+        --success: #3fb950;
+        --warning: #d29922;
+        --error: #f85149;
+        --link: #58a6ff;
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0d1117;
+      --card: #161b22;
+      --secondary: #21262d;
+      --border: #30363d;
+      --border-soft: #262c36;
+      --fg: #e6edf3;
+      --muted: #8b949e;
+      --placeholder: #6e7681;
+      --code-fg: #e6edf3;
+      --primary: #2f81f7;
+      --primary-hover: #58a6ff;
+      --primary-fg: #ffffff;
+      --success: #3fb950;
+      --warning: #d29922;
+      --error: #f85149;
+      --link: #58a6ff;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    textarea, pre, code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    code {
+      font-size: 0.92em;
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: var(--secondary);
+    }
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--secondary);
+      color: var(--fg);
+      border: 1px solid var(--border);
+    }
+    .pill-ok {
+      background: var(--bg);
+      color: var(--success);
+    }
+    .subtitle {
+      margin: 5px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .btn-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button, .file-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--fg);
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s, border-color 0.15s;
+      user-select: none;
+    }
+    button:hover:not(:disabled), .file-btn:hover {
+      background: var(--secondary);
+    }
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-fg);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: var(--secondary);
+    }
+    .btn-muted {
+      color: var(--muted);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+    }
+    .options-card {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+    }
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      font-size: 12px;
+    }
+    @media (max-width: 1024px) {
+      .options-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .options-grid { grid-template-columns: 1fr; }
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .field-label {
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .field-row {
+      display: flex;
+      gap: 6px;
+      min-width: 0;
+    }
+    select, input[type="text"] {
+      width: 100%;
+      min-width: 0;
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--fg);
+      outline: none;
+    }
+    select:focus, input[type="text"]:focus {
+      border-color: var(--primary);
+    }
+    .port-input {
+      width: 78px !important;
+      flex: 0 0 78px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .check-stack {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+    }
+    .check-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 18px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 12px;
+    }
+    label.chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+    input[type="checkbox"] {
+      accent-color: var(--primary);
+      margin: 0;
+    }
+    details.drawer {
+      border: 1px solid var(--border-soft);
+      border-radius: 7px;
+      background: var(--bg);
+      font-size: 12px;
+    }
+    details.drawer > summary {
+      padding: 7px 12px;
+      cursor: pointer;
+      color: var(--muted);
+      user-select: none;
+    }
+    details.drawer > summary:hover {
+      color: var(--fg);
+    }
+    .drawer-body {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border-soft);
+    }
+    .diag-card {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .diag-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .diag-warnings p {
+      margin: 3px 0;
+    }
+    .text-warn { color: var(--warning); }
+    .text-ok { color: var(--success); }
+    .text-err { color: var(--error); }
+    .text-muted { color: var(--muted); }
+    .workspace {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+    .pane {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .pane-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .pane-title {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pane-meta {
+      font-size: 12px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .banner {
+      padding: 8px 14px;
+      font-size: 12px;
+      background: var(--secondary);
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .link-btn {
+      border: none;
+      background: transparent;
+      color: var(--link);
+      padding: 0;
+      text-decoration: underline;
+      font-size: 12px;
+    }
+    .link-btn:hover { background: transparent !important; opacity: 0.8; }
+    textarea.editor {
+      width: 100%;
+      flex: 1;
+      min-height: 380px;
+      padding: 12px 14px;
+      border: none;
+      outline: none;
+      resize: vertical;
+      background: transparent;
+      color: var(--code-fg);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    textarea.editor::placeholder { color: var(--placeholder); }
+    textarea.mini-editor {
+      width: 100%;
+      min-height: 110px;
+      border: none;
+      outline: none;
+      resize: vertical;
+      background: transparent;
+      color: var(--code-fg);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .drop-active {
+      outline: 2px dashed var(--primary);
+      outline-offset: -4px;
+    }
+    .hidden { display: none !important; }
+    .opacity-50 { opacity: 0.5; }
+    details.guide {
+      font-size: 12px;
+    }
+    details.guide > summary {
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: 500;
+      user-select: none;
+    }
+    .guide-body {
+      padding: 6px 14px 14px;
+      border-top: 1px solid var(--border-soft);
+      color: var(--muted);
+    }
+    .guide-body ol {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Header -->
+    <header>
+      <div>
+        <div class="title-row">
+          <h1>ShellCrash <code>user.yaml</code> 提取工具</h1>
+          <span class="pill">离线单文件版</span>
+          <span class="pill">私有 DNS 机场适配</span>
+        </div>
+        <p class="subtitle">
+          从机场 <code>config.yaml</code> 中提取 <code>hosts</code> 与 <code>dns</code>，自动联动改写 <code>listen</code> 与 <code>proxy-server-nameserver</code> 回环端口为 ShellCrash 端口（默认 <code>1053</code>），补充 <code>use-system-hosts</code>、<code>fake-ip-filter-mode: blacklist</code> 及基础/设备固定 hosts。
+        </p>
+      </div>
+      <div class="btn-group">
+        <button id="btnTheme" type="button" title="切换亮/暗色主题">切换主题</button>
+        <button id="btnDemo" type="button">加载私有 DNS 示例</button>
+        <button id="btnClear" type="button" class="btn-muted">清空</button>
+      </div>
+    </header>
+
+    <!-- Options -->
+    <section class="card options-card">
+      <div class="section-label">ShellCrash 覆写适配规则（修改后自动记忆到本地浏览器）</div>
+
+      <div class="options-grid">
+        <div class="field">
+          <label for="optDnsPort" class="field-label">ShellCrash <code>dns_port</code></label>
+          <div class="field-row">
+            <select id="optListenMode">
+              <option value="shellcrash" selected>全网卡监听 (:端口)</option>
+              <option value="keep">保留原 listen</option>
+              <option value="remove">移除 listen</option>
+            </select>
+            <input id="optDnsPort" type="text" value="1053" class="port-input" title="ShellCrash.cfg 中的 dns_port，默认 1053" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="optEnhancedMode" class="field-label">DNS 模式 (<code>enhanced-mode</code>)</label>
+          <select id="optEnhancedMode">
+            <option value="keep" selected>保留原配置 (无则补 fake-ip)</option>
+            <option value="fake-ip">强制 fake-ip (推荐)</option>
+            <option value="redir-host">强制 redir-host</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="optIpv6" class="field-label">DNS IPv6 (<code>dns.ipv6</code>)</label>
+          <select id="optIpv6">
+            <option value="keep" selected>保留原配置</option>
+            <option value="false">强制关闭 (false)</option>
+            <option value="true">强制开启 (true)</option>
+          </select>
+        </div>
+
+        <div class="check-stack">
+          <label class="chk"><input id="optRewriteLoopback" type="checkbox" checked /><span>同步改写 <code>proxy-server-nameserver</code> 回环端口</span></label>
+          <label class="chk"><input id="optFilterModeBlacklist" type="checkbox" checked /><span>显式写入 <code>fake-ip-filter-mode: blacklist</code></span></label>
+          <label class="chk"><input id="optUseSystemHosts" type="checkbox" checked /><span>开启顶层 <code>use-system-hosts: true</code></span></label>
+        </div>
+      </div>
+
+      <div class="check-bar">
+        <label class="chk"><input id="optIncludeHosts" type="checkbox" checked /><span>提取机场 <code>hosts</code> 并开启 <code>use-hosts</code></span></label>
+        <label class="chk"><input id="optShellCrashBaseHosts" type="checkbox" checked /><span>合并 ShellCrash 校时/基础 hosts</span></label>
+        <label class="chk"><input id="optCustomHosts" type="checkbox" checked /><span>追加本机固定 hosts（中兴/自定义）</span></label>
+        <label class="chk"><input id="optMergeLanFilter" type="checkbox" checked /><span>缺失时补全常用 <code>fake-ip-filter</code></span></label>
+        <label class="chk"><input id="optCnPolicyComment" type="checkbox" checked /><span>附带 <code>rule-set:cn</code> 可选注释块</span></label>
+        <label class="chk"><input id="optDetailedComments" type="checkbox" checked /><span>保留中文说明注释</span></label>
+      </div>
+
+      <details class="drawer">
+        <summary>编辑「本机固定 hosts」（默认预置中兴/努比亚屏蔽列表，修改后自动保存）</summary>
+        <div class="drawer-body">
+          <textarea id="customHostsText" class="mini-editor" spellcheck="false"></textarea>
+          <div style="margin-top: 6px; display: flex; justify-content: flex-end;">
+            <button id="btnResetHosts" type="button" class="btn-muted" style="padding: 3px 9px;">恢复默认列表</button>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- Diagnostics -->
+    <section id="diagBar" class="card diag-card hidden">
+      <div id="diagBadges" class="diag-badges"></div>
+      <div id="diagWarnings" class="diag-warnings"></div>
+    </section>
+
+    <!-- Two-Column Workspace -->
+    <main class="workspace">
+      <section id="dropZone" class="card pane">
+        <div class="pane-head">
+          <div class="pane-title-wrap">
+            <span class="pane-title">1. 输入源配置 <code>config.yaml</code></span>
+            <span id="inputMeta" class="pane-meta">支持拖拽超大订阅文件（10万+行秒解析）</span>
+          </div>
+          <label class="file-btn btn-secondary">
+            选择文件
+            <input id="fileInput" type="file" accept=".yaml,.yml,.txt" class="hidden" />
+          </label>
+        </div>
+        <div id="largeFileBanner" class="banner hidden">
+          <span id="largeFileBannerText"></span>
+          <button id="btnClearFile" type="button" class="link-btn">清除已载入文件</button>
+        </div>
+        <textarea
+          id="inputYaml"
+          class="editor"
+          spellcheck="false"
+          placeholder="在此粘贴机场 Clash / Mihomo 配置文件，或直接将 config.yaml 拖拽到此区域...&#10;&#10;支持 10 万行以上的完整订阅文件：自动定位任意位置的 hosts 与 dns 段（即使 hosts 在文件最末尾）。"
+        ></textarea>
+      </section>
+
+      <section class="card pane">
+        <div class="pane-head">
+          <div class="pane-title-wrap">
+            <span class="pane-title">2. 生成 ShellCrash <code>user.yaml</code></span>
+            <span id="outputMeta" class="pane-meta">等待输入</span>
+          </div>
+          <div class="btn-group">
+            <button id="btnCopy" type="button" class="btn-primary" disabled>复制内容</button>
+            <button id="btnDownload" type="button" class="btn-secondary" disabled>下载 user.yaml</button>
+          </div>
+        </div>
+        <textarea
+          id="outputYaml"
+          class="editor"
+          readonly
+          spellcheck="false"
+          placeholder="提取并适配后的 user.yaml 将实时显示在这里..."
+        ></textarea>
+      </section>
+    </main>
+
+    <!-- Guide -->
+    <details class="card guide">
+      <summary>ShellCrash 覆写规则备忘（如何放入 <code>user.yaml</code> 并生效）</summary>
+      <div class="guide-body">
+        <ol>
+          <li><strong>文件路径</strong>：放入路由器 <code>$CRASHDIR/yamls/user.yaml</code>（常见为 <code>/etc/ShellCrash/yamls/user.yaml</code> 或 <code>/data/ShellCrash/yamls/user.yaml</code>），修改后执行 <code>crash</code> 重启服务生效。</li>
+          <li><strong>整段接管原则</strong>：写了 <code>dns:</code> 段后，ShellCrash 不再自动生成 DNS，菜单里的「DNS服务器 / fake-ip过滤 / 直连域名」不再生效，必须提供完整可用的 <code>dns</code> 配置。</li>
+          <li><strong>双端口联动</strong>：若源配置写了 <code>listen: 127.0.0.1:7874</code> 和 <code>proxy-server-nameserver: [udp://127.0.0.1:7874]</code>，在 ShellCrash 下必须将 <code>listen</code> 改为全网卡 <code>:1053</code>，同时将 <code>proxy-server-nameserver</code> 同步改为 <code>udp://127.0.0.1:1053</code>，避免节点域名解析失败。</li>
+          <li><strong>不放代理端口</strong>：<code>port</code> / <code>socks-port</code> / <code>mixed-port</code> / <code>redir-port</code> 不要写入 <code>user.yaml</code>，要改端口请通过 ShellCrash 脚本菜单修改。</li>
+        </ol>
+      </div>
+    </details>
+
+  </div>
+
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const STORAGE_KEY = 'shellcrash_user_yaml_tool_prefs_v1';
+
+      const inputYaml = $('inputYaml');
+      const outputYaml = $('outputYaml');
+      const fileInput = $('fileInput');
+      const dropZone = $('dropZone');
+      const inputMeta = $('inputMeta');
+      const outputMeta = $('outputMeta');
+      const diagBar = $('diagBar');
+      const diagBadges = $('diagBadges');
+      const diagWarnings = $('diagWarnings');
+      const btnCopy = $('btnCopy');
+      const btnDownload = $('btnDownload');
+      const btnDemo = $('btnDemo');
+      const btnClear = $('btnClear');
+      const btnTheme = $('btnTheme');
+      const btnResetHosts = $('btnResetHosts');
+      const largeFileBanner = $('largeFileBanner');
+      const largeFileBannerText = $('largeFileBannerText');
+      const btnClearFile = $('btnClearFile');
+
+      const optListenMode = $('optListenMode');
+      const optDnsPort = $('optDnsPort');
+      const optEnhancedMode = $('optEnhancedMode');
+      const optIpv6 = $('optIpv6');
+      const optRewriteLoopback = $('optRewriteLoopback');
+      const optFilterModeBlacklist = $('optFilterModeBlacklist');
+      const optUseSystemHosts = $('optUseSystemHosts');
+      const optIncludeHosts = $('optIncludeHosts');
+      const optShellCrashBaseHosts = $('optShellCrashBaseHosts');
+      const optCustomHosts = $('optCustomHosts');
+      const optMergeLanFilter = $('optMergeLanFilter');
+      const optCnPolicyComment = $('optCnPolicyComment');
+      const optDetailedComments = $('optDetailedComments');
+      const customHostsText = $('customHostsText');
+
+      let loadedLargeFileText = null;
+
+      const SHELLCRASH_BASE_HOSTS = [
+        ["'time.android.com'", '203.107.6.88'],
+        ["'time.facebook.com'", '203.107.6.88'],
+        ["'services.googleapis.cn'", 'services.googleapis.com'],
+        ["'localhost'", '127.0.0.1']
+      ];
+
+      const DEFAULT_CUSTOM_HOSTS = [
+        "'ctm.zte.com.cn': 127.0.0.1",
+        "'report.server.nubia.cn': 127.0.0.1",
+        "'www.myzte.cn': 127.0.0.1",
+        "'ztedevice.com': 127.0.0.1",
+        "'rot-dispatch-asia.ztesmarthome.com': 127.0.0.1",
+        "'61.145.136.87': 127.0.0.1",
+        "'zx.zte.com.cn': 127.0.0.1",
+        "'ztems.com': 127.0.0.1",
+        "'seecom.com.cn': 127.0.0.1",
+        "'ufi.seecom.com.cn': 127.0.0.1",
+        "'dmcn.ztems.com': 127.0.0.1",
+        "'36.133.8.210': 127.0.0.1",
+        "'www.ztems.com': 127.0.0.1",
+        "'dms.ztems.com': 127.0.0.1",
+        "'dms6.ztems.com': 127.0.0.1",
+        "'dmcan.ztems.com': 127.0.0.1",
+        "'dmcan6.ztems.com': 127.0.0.1",
+        "'dmeu.ztems.com': 127.0.0.1",
+        "'dmeu6.ztems.com': 127.0.0.1",
+        "'dmcn6.ztems.com': 127.0.0.1",
+        "'dmas.ztems.com': 127.0.0.1",
+        "'dmas6.ztems.com': 127.0.0.1",
+        "'dmin.ztems.com': 127.0.0.1",
+        "'fb.ztems.com': 127.0.0.1",
+        "'rot-dispatch-eu.ztesmarthome.com': 127.0.0.1",
+        "'link.ztehome.com.cn': 127.0.0.1",
+        "'rot-dispatch-link.ztehome.com.cn': 127.0.0.1",
+        "'zmesh-link.ztehome.com.cn': 127.0.0.1",
+        "'rot-dispatch-fmc.zx.zte.com.cn': 127.0.0.1",
+        "'rot-dispatch-fmc-test2.zx.zte.com.cn': 127.0.0.1",
+        "'api-data.nubia.com': 127.0.0.1",
+        "'api-data-test.nubia.com': 127.0.0.1"
+      ].join('\n');
+
+      const SHELLCRASH_LAN_FILTERS = [
+        { pattern: '*.lan', aliases: ['*.lan', '+.lan'] },
+        { pattern: '*.local', aliases: ['*.local', '+.local'] },
+        { pattern: '*.localdomain', aliases: ['*.localdomain', '+.localdomain'] },
+        { pattern: 'time.*.com', aliases: ['time.*.com'] },
+        { pattern: 'ntp.*.com', aliases: ['ntp.*.com'] }
+      ];
+
+      const DEMO_CLASH_YAML = `ipv6: true
+port: 7890
+socks-port: 7891
+allow-lan: true
+mode: Rule
+dns:
+  ipv6: false
+  enable: true
+  listen: 127.0.0.1:7874
+  use-hosts: true
+  proxy-server-nameserver:
+    - udp://127.0.0.1:7874
+  enhanced-mode: fake-ip
+  default-nameserver:
+    - 119.28.28.28
+    - 119.29.29.29
+    - 223.5.5.5
+    - 223.6.6.6
+  direct-nameserver:
+    - 119.28.28.28
+    - 119.29.29.29
+    - 223.5.5.5
+    - 223.6.6.6
+  nameserver:
+    - https://dns1.example-airport.sbs:44443/dns-query/demo-token
+    - https://dns2.example-airport.sbs:443/dns-query/demo-token
+  fake-ip-range: 198.18.0.1/15
+  fake-ip-filter:
+    - node-a.example-airport.sbs
+    - target-a.example-airport.sbs
+    - "*.lan"
+    - "*.localdomain"
+    - "*.local"
+    - time.*.com
+    - ntp.*.com
+    - dns1.example-airport.sbs
+    - dns2.example-airport.sbs
+proxies:
+  - {name: HK 01, server: node-a.example-airport.sbs, port: 443, type: anytls}
+rules:
+  - GEOIP,CN,DIRECT
+  - MATCH,Proxies
+hosts:
+  node-a.example-airport.sbs: target-a.example-airport.sbs
+`;
+
+      // --- LocalStorage Preferences ---
+      function loadPrefs() {
+        customHostsText.value = DEFAULT_CUSTOM_HOSTS;
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+          if (!saved) return;
+          if (saved.theme) document.documentElement.setAttribute('data-theme', saved.theme);
+          if (saved.listenMode) optListenMode.value = saved.listenMode;
+          if (saved.dnsPort) optDnsPort.value = saved.dnsPort;
+          if (saved.enhancedMode) optEnhancedMode.value = saved.enhancedMode;
+          if (saved.ipv6) optIpv6.value = saved.ipv6;
+          if (typeof saved.rewriteLoopback === 'boolean') optRewriteLoopback.checked = saved.rewriteLoopback;
+          if (typeof saved.filterModeBlacklist === 'boolean') optFilterModeBlacklist.checked = saved.filterModeBlacklist;
+          if (typeof saved.useSystemHosts === 'boolean') optUseSystemHosts.checked = saved.useSystemHosts;
+          if (typeof saved.includeHosts === 'boolean') optIncludeHosts.checked = saved.includeHosts;
+          if (typeof saved.shellCrashBaseHosts === 'boolean') optShellCrashBaseHosts.checked = saved.shellCrashBaseHosts;
+          if (typeof saved.customHosts === 'boolean') optCustomHosts.checked = saved.customHosts;
+          if (typeof saved.mergeLanFilter === 'boolean') optMergeLanFilter.checked = saved.mergeLanFilter;
+          if (typeof saved.cnPolicyComment === 'boolean') optCnPolicyComment.checked = saved.cnPolicyComment;
+          if (typeof saved.detailedComments === 'boolean') optDetailedComments.checked = saved.detailedComments;
+          if (typeof saved.customHostsText === 'string') customHostsText.value = saved.customHostsText;
+        } catch (_) {}
+      }
+
+      function savePrefs() {
+        try {
+          const data = {
+            theme: document.documentElement.getAttribute('data-theme') || '',
+            listenMode: optListenMode.value,
+            dnsPort: optDnsPort.value,
+            enhancedMode: optEnhancedMode.value,
+            ipv6: optIpv6.value,
+            rewriteLoopback: optRewriteLoopback.checked,
+            filterModeBlacklist: optFilterModeBlacklist.checked,
+            useSystemHosts: optUseSystemHosts.checked,
+            includeHosts: optIncludeHosts.checked,
+            shellCrashBaseHosts: optShellCrashBaseHosts.checked,
+            customHosts: optCustomHosts.checked,
+            mergeLanFilter: optMergeLanFilter.checked,
+            cnPolicyComment: optCnPolicyComment.checked,
+            detailedComments: optDetailedComments.checked,
+            customHostsText: customHostsText.value
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (_) {}
+      }
+
+      loadPrefs();
+
+      // --- Helpers ---
+      function normalizeText(text) {
+        return text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      }
+
+      function expandTabs(line) {
+        return line.replace(/^\t+/, (tabs) => '  '.repeat(tabs.length));
+      }
+
+      function getIndent(line) {
+        const expanded = expandTabs(line);
+        const m = expanded.match(/^(\s*)/);
+        return m ? m[1].length : 0;
+      }
+
+      function stripInlineComment(val) {
+        let inSingle = false;
+        let inDouble = false;
+        for (let i = 0; i < val.length; i++) {
+          const ch = val[i];
+          if (ch === "'" && !inDouble) inSingle = !inSingle;
+          else if (ch === '"' && !inSingle && val[i - 1] !== '\\') inDouble = !inDouble;
+          else if (ch === '#' && !inSingle && !inDouble) {
+            if (i === 0 || /\s/.test(val[i - 1])) {
+              return { value: val.slice(0, i).trim(), comment: val.slice(i).trim() };
+            }
+          }
+        }
+        return { value: val.trim(), comment: '' };
+      }
+
+      function unquote(s) {
+        const t = (s || '').trim();
+        if ((t.startsWith("'") && t.endsWith("'")) || (t.startsWith('"') && t.endsWith('"'))) {
+          return t.slice(1, -1);
+        }
+        return t;
+      }
+
+      function isIpLiteral(s) {
+        const t = unquote(s).trim();
+        return /^(\d{1,3}\.){3}\d{1,3}$/.test(t) || /^\[?[0-9a-fA-F:]+:[0-9a-fA-F:]+\]?$/.test(t);
+      }
+
+      function formatHostKey(k) {
+        const raw = unquote(k);
+        return `'${raw.replace(/'/g, "''")}'`;
+      }
+
+      function formatHostVal(v) {
+        const raw = unquote(v);
+        if (!raw) return raw;
+        if (isIpLiteral(raw) || raw === 'services.googleapis.com') return raw;
+        return `'${raw.replace(/'/g, "''")}'`;
+      }
+
+      function splitTopLevelCommas(str) {
+        const parts = [];
+        let cur = '';
+        let inSingle = false;
+        let inDouble = false;
+        let depthCurly = 0;
+        let depthSquare = 0;
+        for (let i = 0; i < str.length; i++) {
+          const ch = str[i];
+          if (ch === "'" && !inDouble) inSingle = !inSingle;
+          else if (ch === '"' && !inSingle && str[i - 1] !== '\\') inDouble = !inDouble;
+          else if (!inSingle && !inDouble) {
+            if (ch === '{') depthCurly++;
+            else if (ch === '}') depthCurly--;
+            else if (ch === '[') depthSquare++;
+            else if (ch === ']') depthSquare--;
+            else if (ch === ',' && depthCurly === 0 && depthSquare === 0) {
+              if (cur.trim()) parts.push(cur.trim());
+              cur = '';
+              continue;
+            }
+          }
+          cur += ch;
+        }
+        if (cur.trim()) parts.push(cur.trim());
+        return parts;
+      }
+
+      function splitKeyValFlow(pair) {
+        let inSingle = false;
+        let inDouble = false;
+        for (let i = 0; i < pair.length; i++) {
+          const ch = pair[i];
+          if (ch === "'" && !inDouble) inSingle = !inSingle;
+          else if (ch === '"' && !inSingle && pair[i - 1] !== '\\') inDouble = !inDouble;
+          else if (ch === ':' && !inSingle && !inDouble) {
+            return [pair.slice(0, i).trim(), pair.slice(i + 1).trim()];
+          }
+        }
+        return null;
+      }
+
+      function expandFlowMappingToLines(flowStr, indentStr) {
+        const trimmed = flowStr.trim();
+        if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) return [];
+        const inner = trimmed.slice(1, -1).trim();
+        if (!inner) return [];
+        const pairs = splitTopLevelCommas(inner);
+        const out = [];
+        for (const p of pairs) {
+          const kv = splitKeyValFlow(p);
+          if (!kv) continue;
+          const [k, v] = kv;
+          if (v.startsWith('{') && v.endsWith('}')) {
+            out.push(`${indentStr}${k}:`);
+            out.push(...expandFlowMappingToLines(v, indentStr + '  '));
+          } else if (v.startsWith('[') && v.endsWith(']')) {
+            const items = splitTopLevelCommas(v.slice(1, -1));
+            if (items.length === 0) out.push(`${indentStr}${k}: []`);
+            else {
+              out.push(`${indentStr}${k}:`);
+              for (const it of items) out.push(`${indentStr}  - ${it}`);
+            }
+          } else {
+            out.push(`${indentStr}${k}: ${v}`);
+          }
+        }
+        return out;
+      }
+
+      function extractTopLevelBlock(lines, keyName) {
+        const keyRegex = new RegExp(`^(?:['"]?)${keyName}(?:['"]?)\\s*:(.*)$`);
+        for (let i = 0; i < lines.length; i++) {
+          const rawLine = lines[i];
+          if (rawLine.length === 0 || rawLine[0] === ' ' || rawLine[0] === '\t' || rawLine[0] === '#') continue;
+          const m = rawLine.match(keyRegex);
+          if (!m) continue;
+
+          const { value: rawInline } = stripInlineComment(m[1]);
+          const inlineNoAnchor = rawInline.replace(/^&[^\s]+\s*/, '').trim();
+
+          if (inlineNoAnchor.startsWith('{')) {
+            let flowBuf = inlineNoAnchor;
+            let depth = 0;
+            const countBraces = (s) => {
+              let inS = false, inD = false;
+              for (let c = 0; c < s.length; c++) {
+                if (s[c] === "'" && !inD) inS = !inS;
+                else if (s[c] === '"' && !inS && s[c - 1] !== '\\') inD = !inD;
+                else if (!inS && !inD) {
+                  if (s[c] === '{') depth++;
+                  else if (s[c] === '}') depth--;
+                }
+              }
+            };
+            countBraces(flowBuf);
+            let j = i + 1;
+            while (depth > 0 && j < lines.length) {
+              const nextPart = stripInlineComment(lines[j]).value;
+              flowBuf += ' ' + nextPart;
+              countBraces(nextPart);
+              j++;
+            }
+            const expanded = expandFlowMappingToLines(flowBuf, '  ');
+            return { found: true, bodyLines: expanded, isEmpty: expanded.length === 0 };
+          }
+
+          if (inlineNoAnchor === 'null' || inlineNoAnchor === '~') {
+            return { found: true, bodyLines: [], isEmpty: true };
+          }
+
+          const collected = [];
+          for (let j = i + 1; j < lines.length; j++) {
+            const l = expandTabs(lines[j]);
+            const trimmed = l.trim();
+            if (trimmed === '---' || trimmed === '...') break;
+            if (trimmed === '') {
+              collected.push('');
+              continue;
+            }
+            const indent = getIndent(l);
+            if (indent === 0) {
+              if (trimmed.startsWith('#')) {
+                collected.push(l);
+                continue;
+              }
+              break;
+            }
+            collected.push(l);
+          }
+
+          while (collected.length > 0) {
+            const last = collected[collected.length - 1];
+            const t = last.trim();
+            if (t === '' || (getIndent(last) === 0 && t.startsWith('#'))) collected.pop();
+            else break;
+          }
+          while (collected.length > 0 && collected[0].trim() === '') collected.shift();
+
+          const hasRealLine = collected.some((l) => l.trim() && !l.trim().startsWith('#'));
+          return { found: true, bodyLines: collected, isEmpty: !hasRealLine };
+        }
+        return { found: false, bodyLines: [], isEmpty: true };
+      }
+
+      function reindentBody(bodyLines, targetBase = 2) {
+        let minIndent = Infinity;
+        for (const l of bodyLines) {
+          const t = l.trim();
+          if (!t || t.startsWith('#')) continue;
+          const ind = getIndent(l);
+          if (ind < minIndent) minIndent = ind;
+        }
+        if (!isFinite(minIndent)) return [];
+        const delta = targetBase - minIndent;
+        return bodyLines.map((l) => {
+          if (!l.trim()) return '';
+          const ind = getIndent(l);
+          const newInd = Math.max(targetBase, ind + delta);
+          return ' '.repeat(newInd) + l.trim();
+        });
+      }
+
+      function parseHostEntries(hostBodyLines) {
+        const entries = [];
+        let current = null;
+        for (const line of hostBodyLines) {
+          const t = line.trim();
+          if (!t || t.startsWith('#')) continue;
+          const ind = getIndent(line);
+          if (ind === 2 && !t.startsWith('-')) {
+            const kv = splitKeyValFlow(t);
+            if (kv) {
+              const rawKey = unquote(kv[0]);
+              const { value } = stripInlineComment(kv[1]);
+              current = { key: rawKey, inlineVal: value, childLines: [] };
+              entries.push(current);
+              continue;
+            }
+          }
+          if (current) {
+            current.childLines.push(ind === 2 && t.startsWith('-') ? '    ' + t : line);
+          }
+        }
+        return entries;
+      }
+
+      function parseCustomHostsTextarea(text) {
+        const lines = normalizeText(text).split('\n');
+        const entries = [];
+        for (const l of lines) {
+          const t = l.trim();
+          if (!t || t.startsWith('#')) continue;
+          const kv = splitKeyValFlow(t);
+          if (kv) {
+            const rawKey = unquote(kv[0]);
+            const { value } = stripInlineComment(kv[1]);
+            if (rawKey && value) {
+              entries.push({ key: rawKey, inlineVal: value, childLines: [] });
+            }
+          }
+        }
+        return entries;
+      }
+
+      function serializeHostEntry(entry, quoteDomainVal = true) {
+        const keyStr = formatHostKey(entry.key);
+        if (entry.childLines && entry.childLines.length > 0) {
+          return [`  ${keyStr}:`, ...entry.childLines];
+        }
+        const valStr = quoteDomainVal ? formatHostVal(entry.inlineVal) : entry.inlineVal;
+        return [`  ${keyStr}: ${valStr}`];
+      }
+
+      function parseDnsEntries(dnsBodyLines) {
+        const entries = [];
+        let pendingComments = [];
+        let current = null;
+
+        for (let i = 0; i < dnsBodyLines.length; i++) {
+          const line = dnsBodyLines[i];
+          const trimmed = line.trim();
+          if (!trimmed) {
+            if (current) current.childLines.push('');
+            continue;
+          }
+          const indent = getIndent(line);
+          if (trimmed.startsWith('#')) {
+            if (indent <= 2) pendingComments.push(line);
+            else if (current) current.childLines.push(line);
+            continue;
+          }
+          if (indent === 2 && !trimmed.startsWith('-')) {
+            const m = trimmed.match(/^(['"]?[A-Za-z0-9_.-]+['"]?)\s*:(.*)$/);
+            if (m) {
+              if (current) {
+                while (current.childLines.length && !current.childLines[current.childLines.length - 1].trim()) {
+                  current.childLines.pop();
+                }
+              }
+              const key = unquote(m[1]);
+              const { value, comment } = stripInlineComment(m[2]);
+              current = { key, rawKey: m[1], inlineVal: value, comment, leadingComments: pendingComments, childLines: [] };
+              pendingComments = [];
+              entries.push(current);
+              continue;
+            }
+          }
+          if (current) {
+            if (pendingComments.length) {
+              current.childLines.push(...pendingComments);
+              pendingComments = [];
+            }
+            if (indent === 2 && trimmed.startsWith('-')) current.childLines.push('    ' + trimmed);
+            else current.childLines.push(line);
+          }
+        }
+
+        if (current) {
+          while (current.childLines.length && !current.childLines[current.childLines.length - 1].trim()) {
+            current.childLines.pop();
+          }
+        }
+        return { entries, trailingComments: pendingComments };
+      }
+
+      function extractListValues(entry) {
+        if (!entry) return [];
+        if (entry.inlineVal.startsWith('[') && entry.inlineVal.endsWith(']')) {
+          return splitTopLevelCommas(entry.inlineVal.slice(1, -1)).map(unquote);
+        }
+        const items = [];
+        for (const cl of entry.childLines) {
+          const t = cl.trim();
+          if (t.startsWith('-')) {
+            const { value } = stripInlineComment(t.slice(1));
+            if (value) items.push(unquote(value));
+          }
+        }
+        return items;
+      }
+
+      function rewriteLoopbackEntry(entry, targetPort) {
+        const rewrittenList = [];
+        const rewriteOne = (itemStr) => {
+          const m = itemStr.match(/^((?:[a-z0-9+.-]+:\/\/)?(?:127\.0\.0\.1|localhost|\[::1\])):(\d+)(.*)$/i);
+          if (m && m[2] !== targetPort) {
+            rewrittenList.push(`${m[1]}:${m[2]} → ${m[1]}:${targetPort}`);
+            return `${m[1]}:${targetPort}${m[3]}`;
+          }
+          return itemStr;
+        };
+
+        if (entry.inlineVal.startsWith('[') && entry.inlineVal.endsWith(']')) {
+          const items = splitTopLevelCommas(entry.inlineVal.slice(1, -1));
+          const updated = items.map((it) => {
+            const q = (it.startsWith("'") && it.endsWith("'")) ? "'" : (it.startsWith('"') && it.endsWith('"')) ? '"' : '';
+            const res = rewriteOne(unquote(it));
+            return q ? `${q}${res}${q}` : res;
+          });
+          entry.inlineVal = `[${updated.join(', ')}]`;
+        } else {
+          entry.childLines = entry.childLines.map((cl) => {
+            const m = cl.match(/^(\s*-\s*)(.+)$/);
+            if (!m) return cl;
+            const { value, comment } = stripInlineComment(m[2]);
+            const q = (value.startsWith("'") && value.endsWith("'")) ? "'" : (value.startsWith('"') && value.endsWith('"')) ? '"' : '';
+            const res = rewriteOne(unquote(value));
+            const formatted = q ? `${q}${res}${q}` : res;
+            return `${m[1]}${formatted}${comment ? ' ' + comment : ''}`;
+          });
+        }
+        return rewrittenList;
+      }
+
+      const DNS_KEY_ORDER = [
+        'enable', 'ipv6', 'listen', 'use-hosts',
+        'enhanced-mode', 'fake-ip-filter-mode', 'fake-ip-range',
+        'default-nameserver', 'direct-nameserver', 'nameserver',
+        'proxy-server-nameserver', 'fallback', 'fallback-filter',
+        'respect-rules', 'nameserver-policy', 'fake-ip-filter'
+      ];
+
+      function sortDnsEntries(entries) {
+        return [...entries].sort((a, b) => {
+          const ia = DNS_KEY_ORDER.indexOf(a.key);
+          const ib = DNS_KEY_ORDER.indexOf(b.key);
+          if (ia === -1 && ib === -1) return 0;
+          if (ia === -1) return 1;
+          if (ib === -1) return -1;
+          return ia - ib;
+        });
+      }
+
+      function serializeDnsEntry(entry, detailedComments, dnsPort) {
+        const out = [];
+        if (detailedComments) {
+          if (entry.key === 'listen') {
+            out.push(
+              '',
+              `  # 监听端口：必须与 ShellCrash 的 dns_port 一致（当前设为 ${dnsPort}），且用全网卡监听 :${dnsPort}`,
+              '  # （不能写 127.0.0.1，否则局域网和防火墙转发到 1053 的请求无法解析）'
+            );
+          } else if (entry.key === 'use-hosts') {
+            out.push('');
+          } else if (entry.key === 'enhanced-mode') {
+            out.push('', '  # fake-ip 模式供 ShellCrash mix/redir 模式使用；显式指定 blacklist 防止后续默认值变更');
+          } else if (entry.key === 'default-nameserver') {
+            out.push('', '  # 仅用于解析 DoH/DoT 服务器自身域名，须填纯 IP');
+          } else if (entry.key === 'direct-nameserver') {
+            out.push('', '  # 直连域名解析用的国内 DNS');
+          } else if (entry.key === 'nameserver') {
+            out.push('', '  # 机场私有加密 DNS（DoH/DoT），保持原始顺序');
+          } else if (entry.key === 'proxy-server-nameserver') {
+            out.push('', `  # 节点服务器域名解析 DNS（已同步指向本机 ShellCrash DNS 端口 ${dnsPort}）`);
+          } else if (entry.key === 'fake-ip-filter') {
+            out.push('', '  # 以下域名不走 fake-ip，直接返回真实 IP（机场节点/DoH 域名 + 局域网/对时/常用服务）');
+          }
+        }
+        for (const c of entry.leadingComments) out.push(c);
+        let header = `  ${entry.key}:`;
+        if (entry.inlineVal !== '') header += ` ${entry.inlineVal}`;
+        if (entry.comment) header += ` ${entry.comment}`;
+        out.push(header);
+        for (const cl of entry.childLines) out.push(cl);
+        return out;
+      }
+
+      function analyzeDiagnostics(entries, airportHostKeys, totalHostCount, finalListen, changes) {
+        const warnings = [];
+        const badges = [];
+        const find = (k) => entries.find((e) => e.key === k);
+
+        if (airportHostKeys.length > 0) badges.push({ label: `机场 hosts (${airportHostKeys.length} 条)`, type: 'ok' });
+        if (totalHostCount > airportHostKeys.length) badges.push({ label: `合计 hosts (${totalHostCount} 条)`, type: 'ok' });
+
+        const nsList = extractListValues(find('nameserver'));
+        const psnList = extractListValues(find('proxy-server-nameserver'));
+        const filterList = extractListValues(find('fake-ip-filter'));
+
+        if (nsList.length > 0) badges.push({ label: `nameserver (${nsList.length} 条)`, type: 'ok' });
+        if (filterList.length > 0) badges.push({ label: `fake-ip-filter (${filterList.length} 条)`, type: 'ok' });
+        for (const ch of changes) badges.push({ label: ch, type: 'info' });
+
+        const targetPort = (optDnsPort.value || '1053').trim().replace(/^:/, '');
+
+        if (finalListen && /^127\.0\.0\.1:/.test(finalListen)) {
+          warnings.push({
+            level: 'warn',
+            text: `当前 dns.listen 为 "${finalListen}"（仅本机回环），局域网设备经防火墙转发的 DNS 请求将被拒绝，建议改回全网卡监听 ":${targetPort}"。`
+          });
+        } else if (finalListen && /:53\b/.test(finalListen)) {
+          warnings.push({
+            level: 'warn',
+            text: `当前 dns.listen 为 "${finalListen}"（53 端口），路由器上易与 dnsmasq 冲突，建议使用 ShellCrash 默认端口 :1053。`
+          });
+        }
+
+        const dohDomains = [];
+        for (const srv of nsList) {
+          const m = srv.match(/^(?:https|tls|quic|h3):\/\/([^/:?#]+)/i);
+          if (m && !isIpLiteral(m[1])) dohDomains.push(m[1].toLowerCase());
+        }
+        if (dohDomains.length > 0) {
+          const defNs = extractListValues(find('default-nameserver'));
+          const hasIpBootstrap = defNs.some((s) => isIpLiteral(s.replace(/^(udp|tcp):\/\//i, '').split(':')[0].split('#')[0]));
+          if (!hasIpBootstrap) {
+            warnings.push({
+              level: 'warn',
+              text: `nameserver 包含域名形式 DoH/DoT (${dohDomains.join(', ')})，但缺少纯 IP 的 default-nameserver，可能导致启动无法自举。`
+            });
+          } else {
+            warnings.push({
+              level: 'ok',
+              text: `已保留 ${dohDomains.length} 个私有 DoH/DoT 上游，并具备纯 IP default-nameserver 自举解析。`
+            });
+          }
+        }
+
+        for (const psn of psnList) {
+          const m = psn.match(/(?:127\.0\.0\.1|localhost|\[::1\]):(\d+)/i);
+          if (m && m[1] !== targetPort) {
+            warnings.push({
+              level: 'warn',
+              text: `proxy-server-nameserver 仍指向回环端口 ${m[1]}，与 ShellCrash 监听端口 ${targetPort} 不一致，可能导致节点域名全部解析失败！`
+            });
+          }
+        }
+
+        return { badges, warnings };
+      }
+
+      function convert() {
+        const sourceRaw = loadedLargeFileText !== null ? loadedLargeFileText : inputYaml.value;
+        const raw = normalizeText(sourceRaw);
+        if (!raw.trim()) {
+          outputYaml.value = '';
+          outputMeta.textContent = '等待输入';
+          if (loadedLargeFileText === null) inputMeta.textContent = '支持拖拽超大订阅文件（10万+行秒解析）';
+          diagBar.classList.add('hidden');
+          btnCopy.disabled = true;
+          btnDownload.disabled = true;
+          return;
+        }
+
+        const lines = raw.split('\n');
+        if (loadedLargeFileText === null) {
+          inputMeta.textContent = `已加载 ${lines.length.toLocaleString()} 行 (${(raw.length / 1024).toFixed(1)} KB)`;
+        }
+
+        const hostsBlock = extractTopLevelBlock(lines, 'hosts');
+        const dnsBlock = extractTopLevelBlock(lines, 'dns');
+
+        if (!hostsBlock.found && !dnsBlock.found) {
+          outputYaml.value = '';
+          outputMeta.textContent = '未检测到 hosts 或 dns 配置段';
+          diagBar.classList.remove('hidden');
+          diagBadges.innerHTML = `<span class="pill text-err">未找到顶层 dns: 或 hosts: 字段</span>`;
+          diagWarnings.innerHTML = `<p class="text-muted">请确认输入的是完整的 Clash / Mihomo YAML 配置文件。</p>`;
+          btnCopy.disabled = true;
+          btnDownload.disabled = true;
+          return;
+        }
+
+        const changes = [];
+        const outputParts = [];
+        const dnsPort = (optDnsPort.value || '1053').trim().replace(/^:/, '');
+        const detailedComments = optDetailedComments.checked;
+
+        if (detailedComments) {
+          outputParts.push(
+            '# ================== ShellCrash 自定义覆写配置（DNS 与 Hosts） ==================',
+            '#',
+            '# 文件路径：$CRASHDIR/yamls/user.yaml',
+            '#   常见路径：/etc/ShellCrash/yamls/user.yaml 或 /data/ShellCrash/yamls/user.yaml',
+            '#',
+            '# 三条要紧的规矩：',
+            '#   1. 写了 dns: 段后脚本不再自动生成，必须是一份拿来就能用的完整 dns 配置。',
+            '#   2. 写了 dns: 段后，菜单里的“DNS服务器 / fake-ip过滤 / 直连域名”不再生效。',
+            '#   3. 代理端口（port/socks-port 等）别写在这里，要改端口去 ShellCrash 脚本里改。',
+            '#',
+            '# 参考资料：https://docs.metacubex.one/function/general',
+            '# ===============================================================================',
+            ''
+          );
+        }
+
+        if (optUseSystemHosts.checked) outputParts.push('use-system-hosts: true');
+
+        const mergedHosts = [];
+        const seenHostKeys = new Set();
+        const airportHostKeys = [];
+
+        if (optIncludeHosts.checked && hostsBlock.found && !hostsBlock.isEmpty) {
+          const normHosts = reindentBody(hostsBlock.bodyLines, 2);
+          const airportEntries = parseHostEntries(normHosts);
+          for (const e of airportEntries) {
+            const lk = e.key.toLowerCase();
+            if (!seenHostKeys.has(lk)) {
+              seenHostKeys.add(lk);
+              airportHostKeys.push(e.key);
+              mergedHosts.push({ entry: e, quoteDomain: true });
+            }
+          }
+        }
+
+        if (optShellCrashBaseHosts.checked) {
+          for (const [k, v] of SHELLCRASH_BASE_HOSTS) {
+            const rk = unquote(k);
+            if (!seenHostKeys.has(rk.toLowerCase())) {
+              seenHostKeys.add(rk.toLowerCase());
+              mergedHosts.push({ entry: { key: rk, inlineVal: v, childLines: [] }, quoteDomain: false });
+            }
+          }
+        }
+
+        if (optCustomHosts.checked) {
+          const customEntries = parseCustomHostsTextarea(customHostsText.value);
+          for (const e of customEntries) {
+            const lk = e.key.toLowerCase();
+            if (!seenHostKeys.has(lk)) {
+              seenHostKeys.add(lk);
+              mergedHosts.push({ entry: e, quoteDomain: false });
+            }
+          }
+        }
+
+        const hasUsableHosts = mergedHosts.length > 0;
+        if (hasUsableHosts) {
+          outputParts.push('hosts:');
+          for (const item of mergedHosts) outputParts.push(...serializeHostEntry(item.entry, item.quoteDomain));
+          outputParts.push('');
+        }
+
+        let parsedDnsEntries = [];
+        let finalListen = '';
+        if (dnsBlock.found && !dnsBlock.isEmpty) {
+          const normalizedDns = reindentBody(dnsBlock.bodyLines, 2);
+          const { entries, trailingComments } = parseDnsEntries(normalizedDns);
+
+          const findIdx = (k) => entries.findIndex((e) => e.key === k);
+          const upsertScalar = (key, val) => {
+            const idx = findIdx(key);
+            if (idx !== -1) {
+              const prev = entries[idx].inlineVal;
+              entries[idx].inlineVal = val;
+              entries[idx].childLines = [];
+              return { existed: true, prev };
+            }
+            entries.push({ key, rawKey: key, inlineVal: val, comment: '', leadingComments: [], childLines: [] });
+            return { existed: false, prev: null };
+          };
+
+          const enableRes = upsertScalar('enable', 'true');
+          if (!enableRes.existed) changes.push('补充 enable: true');
+          else if (enableRes.prev.toLowerCase() !== 'true') changes.push(`enable: ${enableRes.prev} → true`);
+
+          if (optIpv6.value === 'false' || optIpv6.value === 'true') {
+            const res = upsertScalar('ipv6', optIpv6.value);
+            if (!res.existed) changes.push(`补充 ipv6: ${optIpv6.value}`);
+            else if (res.prev.toLowerCase() !== optIpv6.value) changes.push(`ipv6: ${res.prev} → ${optIpv6.value}`);
+          }
+
+          const listenMode = optListenMode.value;
+          const targetListen = `:${dnsPort}`;
+          const listenIdx = findIdx('listen');
+          if (listenMode === 'shellcrash') {
+            const res = upsertScalar('listen', targetListen);
+            finalListen = targetListen;
+            if (!res.existed) changes.push(`补充 listen: ${targetListen}`);
+            else if (unquote(res.prev) !== targetListen) changes.push(`listen: ${unquote(res.prev)} → ${targetListen}`);
+          } else if (listenMode === 'remove') {
+            if (listenIdx !== -1) {
+              changes.push(`移除 listen (${unquote(entries[listenIdx].inlineVal)})`);
+              entries.splice(listenIdx, 1);
+            }
+            finalListen = '';
+          } else {
+            finalListen = listenIdx !== -1 ? unquote(entries[listenIdx].inlineVal) : '';
+          }
+
+          if (hasUsableHosts) {
+            const uhIdx = findIdx('use-hosts');
+            if (uhIdx === -1) {
+              upsertScalar('use-hosts', 'true');
+              changes.push('开启 use-hosts: true');
+            } else if (entries[uhIdx].inlineVal.toLowerCase() !== 'true') {
+              entries[uhIdx].inlineVal = 'true';
+              changes.push('use-hosts: false → true');
+            }
+          }
+
+          const emIdx = findIdx('enhanced-mode');
+          let activeEnhancedMode = emIdx !== -1 ? unquote(entries[emIdx].inlineVal) : '';
+          if (optEnhancedMode.value === 'keep') {
+            if (!activeEnhancedMode) {
+              upsertScalar('enhanced-mode', 'fake-ip');
+              activeEnhancedMode = 'fake-ip';
+              changes.push('补充 enhanced-mode: fake-ip');
+            }
+          } else {
+            const targetEm = optEnhancedMode.value;
+            const res = upsertScalar('enhanced-mode', targetEm);
+            activeEnhancedMode = targetEm;
+            if (!res.existed) changes.push(`补充 enhanced-mode: ${targetEm}`);
+            else if (unquote(res.prev) !== targetEm) changes.push(`enhanced-mode: ${unquote(res.prev)} → ${targetEm}`);
+          }
+
+          if (activeEnhancedMode === 'fake-ip') {
+            if (optFilterModeBlacklist.checked && findIdx('fake-ip-filter-mode') === -1) {
+              upsertScalar('fake-ip-filter-mode', 'blacklist');
+              changes.push('补充 fake-ip-filter-mode: blacklist');
+            }
+            if (findIdx('fake-ip-range') === -1) {
+              upsertScalar('fake-ip-range', '198.18.0.1/15');
+              changes.push('补充 fake-ip-range: 198.18.0.1/15');
+            }
+          }
+
+          if (optRewriteLoopback.checked) {
+            const psnIdx = findIdx('proxy-server-nameserver');
+            if (psnIdx !== -1) {
+              const rewrites = rewriteLoopbackEntry(entries[psnIdx], dnsPort);
+              for (const rw of rewrites) changes.push(`proxy-server-nameserver: ${rw}`);
+            }
+          }
+
+          if (optMergeLanFilter.checked && activeEnhancedMode === 'fake-ip') {
+            const fIdx = findIdx('fake-ip-filter');
+            if (fIdx === -1) {
+              entries.push({
+                key: 'fake-ip-filter', rawKey: 'fake-ip-filter', inlineVal: '', comment: '', leadingComments: [],
+                childLines: SHELLCRASH_LAN_FILTERS.map((f) => `    - "${f.pattern}"`)
+              });
+              changes.push(`补充局域网 fake-ip-filter (+${SHELLCRASH_LAN_FILTERS.length})`);
+            } else {
+              const entry = entries[fIdx];
+              const existing = extractListValues(entry);
+              const existingSet = new Set(existing.map((s) => s.toLowerCase()));
+              const missing = SHELLCRASH_LAN_FILTERS.filter((item) =>
+                !item.aliases.some((alias) => existingSet.has(alias.toLowerCase()))
+              );
+              if (missing.length > 0) {
+                if (entry.inlineVal.startsWith('[') && entry.inlineVal.endsWith(']')) {
+                  const all = [...existing, ...missing.map((m) => m.pattern)];
+                  entry.inlineVal = '';
+                  entry.childLines = all.map((f) => `    - "${f}"`);
+                } else {
+                  for (const m of missing) entry.childLines.push(`    - "${m.pattern}"`);
+                }
+                changes.push(`补全 fake-ip-filter (+${missing.length})`);
+              }
+            }
+          }
+
+          const sortedEntries = sortDnsEntries(entries);
+          parsedDnsEntries = sortedEntries;
+
+          if (detailedComments) {
+            outputParts.push('# ================== 下面开始写 dns 段（整段接管脚本默认 DNS） ==================', '');
+          }
+          outputParts.push('dns:');
+          for (const e of sortedEntries) outputParts.push(...serializeDnsEntry(e, detailedComments, dnsPort));
+          if (trailingComments.length) outputParts.push(...trailingComments);
+
+          if (optCnPolicyComment.checked && findIdx('nameserver-policy') === -1) {
+            outputParts.push(
+              '',
+              '  # -------------------------------------------------------------------',
+              '  # 可选功能：让国内域名直接问国内 DNS，少绕一圈出国。',
+              '  # 想用就把下面 3 行开头的 # 去掉（需内核存在 cn 规则集，mix/route 模式会自动生成）。',
+              '  # -------------------------------------------------------------------',
+              '  #respect-rules: true',
+              '  #nameserver-policy:',
+              '  #  "rule-set:cn": [119.28.28.28, 119.29.29.29, 223.5.5.5, 223.6.6.6]'
+            );
+          }
+        } else {
+          changes.push('原配置未包含 dns 段，仅提取了 hosts');
+        }
+
+        const resultText = outputParts.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+        outputYaml.value = resultText;
+
+        const outLines = resultText.trim().split('\n').length;
+        outputMeta.textContent = `已生成 ${outLines} 行 (${(resultText.length / 1024).toFixed(2)} KB)`;
+        btnCopy.disabled = false;
+        btnDownload.disabled = false;
+
+        const { badges, warnings } = analyzeDiagnostics(parsedDnsEntries, airportHostKeys, mergedHosts.length, finalListen, changes);
+        diagBar.classList.remove('hidden');
+        diagBadges.innerHTML = badges.map((b) =>
+          `<span class="pill ${b.type === 'ok' ? 'pill-ok' : ''}">${escapeHtml(b.label)}</span>`
+        ).join('');
+        diagWarnings.innerHTML = warnings.map((w) =>
+          `<p class="${w.level === 'warn' ? 'text-warn' : 'text-ok'}"><strong>${w.level === 'warn' ? '⚠ 注意：' : '✓ 自检通过：'}</strong>${escapeHtml(w.text)}</p>`
+        ).join('');
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function clearLargeFileMode() {
+        loadedLargeFileText = null;
+        largeFileBanner.classList.add('hidden');
+        inputYaml.readOnly = false;
+      }
+
+      inputYaml.addEventListener('input', () => {
+        if (loadedLargeFileText !== null) clearLargeFileMode();
+        convert();
+      });
+
+      [
+        optListenMode, optDnsPort, optEnhancedMode, optIpv6,
+        optRewriteLoopback, optFilterModeBlacklist, optUseSystemHosts,
+        optIncludeHosts, optShellCrashBaseHosts, optCustomHosts,
+        optMergeLanFilter, optCnPolicyComment, optDetailedComments
+      ].forEach((el) => {
+        el.addEventListener('change', () => {
+          const needPort = optListenMode.value === 'shellcrash' || optRewriteLoopback.checked;
+          optDnsPort.disabled = !needPort;
+          optDnsPort.classList.toggle('opacity-50', !needPort);
+          savePrefs();
+          convert();
+        });
+      });
+
+      optDnsPort.addEventListener('input', () => { savePrefs(); convert(); });
+      customHostsText.addEventListener('input', () => { savePrefs(); convert(); });
+
+      btnResetHosts.addEventListener('click', () => {
+        customHostsText.value = DEFAULT_CUSTOM_HOSTS;
+        savePrefs();
+        convert();
+      });
+
+      btnTheme.addEventListener('click', () => {
+        const cur = document.documentElement.getAttribute('data-theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const next = cur ? (cur === 'dark' ? 'light' : 'dark') : (prefersDark ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', next);
+        savePrefs();
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        readFileObj(file);
+        fileInput.value = '';
+      });
+
+      function readFileObj(file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const content = String(reader.result || '');
+          const lineCount = normalizeText(content).split('\n').length;
+          if (content.length > 250 * 1024) {
+            loadedLargeFileText = content;
+            const previewLines = normalizeText(content).split('\n').slice(0, 140).join('\n');
+            inputYaml.value = previewLines + `\n\n# ... 已省略剩余 ${(lineCount - 140).toLocaleString()} 行以保持界面流畅，后台已按完整文件提取 hosts 与 dns ...`;
+            inputYaml.readOnly = true;
+            largeFileBannerText.textContent = `已高速载入大文件：${file.name}（${lineCount.toLocaleString()} 行，${(file.size / 1024 / 1024).toFixed(2)} MB）`;
+            largeFileBanner.classList.remove('hidden');
+            inputMeta.textContent = `${file.name} (${lineCount.toLocaleString()} 行)`;
+          } else {
+            clearLargeFileMode();
+            inputYaml.value = content;
+            inputMeta.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+          }
+          convert();
+        };
+        reader.readAsText(file, 'UTF-8');
+      }
+
+      btnClearFile.addEventListener('click', () => {
+        clearLargeFileMode();
+        inputYaml.value = '';
+        convert();
+      });
+
+      ['dragenter', 'dragover'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.add('drop-active');
+        });
+      });
+      ['dragleave', 'drop'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove('drop-active');
+        });
+      });
+      dropZone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) readFileObj(file);
+      });
+
+      btnCopy.addEventListener('click', async () => {
+        const text = outputYaml.value;
+        if (!text) return;
+        let ok = false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          }
+        } catch (_) {}
+        if (!ok) {
+          outputYaml.focus();
+          outputYaml.select();
+          try { ok = document.execCommand('copy'); } catch (_) {}
+        }
+        const orig = btnCopy.textContent;
+        btnCopy.textContent = ok ? '已复制 ✓' : '请手动 Ctrl+C';
+        setTimeout(() => { btnCopy.textContent = orig; }, 1600);
+      });
+
+      btnDownload.addEventListener('click', () => {
+        const text = outputYaml.value;
+        if (!text) return;
+        const blob = new Blob([text], { type: 'text/yaml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'user.yaml';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+
+      btnDemo.addEventListener('click', () => {
+        clearLargeFileMode();
+        inputYaml.value = DEMO_CLASH_YAML;
+        convert();
+      });
+
+      btnClear.addEventListener('click', () => {
+        clearLargeFileMode();
+        inputYaml.value = '';
+        convert();
+      });
+    })();
+  </script>
+</body>
+</html>
